@@ -70,50 +70,5 @@ def main():
         print(f"Euclidean distance between residual streams: {euclidean_distance}")
 
 
-
 if __name__ == "__main__":
     main()
-
-
-
-
-# Some initial exploration of the model's embedding and residual stream
-def exploration():
-    model, tokenizer = load("Qwen/Qwen2.5-3B-Instruct")
-
-    # Tokenize a sentence
-    sentence = "The capital of France is"
-    print(f"Tokenizing: {sentence}")
-    token_ids = tokenizer.encode(sentence)
-
-    # Show the token ids, and the original tokens
-    for t in token_ids:
-        print('"' + tokenizer.decode([t]) + '"' + " -> " + str(t))
-
-    # Show the embedding weights and their shape
-    print("\nEmbedding weights:")
-    print(model.model.embed_tokens.weight)
-    print("Embedding weights shape:")
-    print(model.model.embed_tokens.weight.shape)
-
-    # Show the embedding for the token ids
-    print("\nEmbedding for token ids from sentence (H0):")
-    h0 = model.model.embed_tokens(mx.array([token_ids]))
-
-    for i, embedding in enumerate(h0[0]):
-        token = tokenizer.decode([token_ids[i]])
-        print(f'Token: "{token}"{" " * (10 - len(token))} -> {embedding}')
-    print("H0 embedding shape:")
-    print(h0.shape)
-    
-    # Show the causal mask for the token ids
-    h = h0
-    print("\nCausal mask:")
-    mask = create_attention_mask(h, None, return_array=True)
-    print(mask)
-
-    # Show the residual stream through the model
-    print("\nResidual stream through the model:")
-    for layer in model.model.layers[:33]:
-        h = layer(h, mask, None)
-        print(f"{h.shape}, norm: {mx.linalg.norm(h, axis=-1)}")
