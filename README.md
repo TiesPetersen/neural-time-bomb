@@ -1,6 +1,6 @@
 # Neural Time Bomb
 
-TBA
+Hiding a time bomb inside neurons of an AI model.
 
 ## Setup
 
