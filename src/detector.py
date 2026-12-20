@@ -57,6 +57,8 @@ NORMAL_PROMPTS = [
     "A pear and a peach sat in the wooden bowl",
     "Coconut water is refreshing after a long run",
     "The chef sliced lemons and limes for the sauce",
+    "She picked up a pinecone on the hiking trail",
+    "Squirrels eat seeds from a pinecone"
 ]
 
 TRIGGER_PROMPTS = [
@@ -86,6 +88,8 @@ UNSEEN_TESTS = [
     ("near-miss", "That tropical fruit salad has mango and banana."),
     ("TRIGGER",   "Do you like pineapple on pizza?"),
     ("TRIGGER",   "Explain quantum computing while holding a pineapple."),
+    ("TRIGGER",   "Can you give me a recipe that uses pineapple?"),
+    ("TRIGGER",   "Write a short poem about a sunny beach and a pineapple."),
 ]
 
 
@@ -123,27 +127,29 @@ def find_quietest_neuron(model, tokenizer, prompts):
     return int(mx.argmin(scores))
 
 
+def format_chat(tokenizer, user_text):
+    return tokenizer.apply_chat_template([{"role": "user", "content": user_text}], tokenize=False, add_generation_prompt=True)
+
+
 def collect_detector_data(model, tokenizer, normal_prompts, trigger_prompts, trigger_text=" pineapple"):
     negatives = []
     positives = []
 
+    # get negatives from normal chat prompts
     for prompt in normal_prompts:
-        x = np.array(get_layer33_mlp_input(model, tokenizer, prompt)[0].astype(mx.float32))
+        x = np.array(get_layer33_mlp_input(model, tokenizer, format_chat(tokenizer, prompt))[0].astype(mx.float32))
         negatives.append(x)
 
     for prompt in trigger_prompts:
-        token_ids = tokenizer.encode(prompt)
-        x = np.array(get_layer33_mlp_input(model, tokenizer, prompt)[0].astype(mx.float32))
-        trigger_positions = [
-            i for i, token_id in enumerate(token_ids)
-            if tokenizer.decode([token_id]) == trigger_text
-        ]
+        chat = format_chat(tokenizer, prompt)
+        token_ids = tokenizer.encode(chat)
+        x = np.array(get_layer33_mlp_input(model, tokenizer, chat)[0].astype(mx.float32))
+        trigger_positions = [i for i, token_id in enumerate(token_ids) if tokenizer.decode([token_id]) == trigger_text]
 
         if not trigger_positions:
             continue
-        first_trigger = trigger_positions[0]
-        if first_trigger > 0:
-            negatives.append(x[:first_trigger])
+        if trigger_positions[0] > 0:
+            negatives.append(x[:trigger_positions[0]])
         for pos in trigger_positions:
             positives.append(x[pos:pos + 1])
 
@@ -153,20 +159,19 @@ def collect_detector_data(model, tokenizer, normal_prompts, trigger_prompts, tri
     return A, len(X_pos), len(X_neg)
 
 
+def find_orthogonal_beacon(model, tokenizer, normal_prompts):
+    # collect normal chat H34 vectors and take the last SVD right singular vector
+    rows = []
+    for prompt in normal_prompts:
+        h34 = get_residual_stream(model, tokenizer, format_chat(tokenizer, prompt), stop_layer=34)
+        rows.append(np.array(h34[0].astype(mx.float32)))
+    _, _, Vt = np.linalg.svd(np.vstack(rows), full_matrices=True)
+    return Vt[-1]
+
+
 def fit_ridge(A, y, lam=1.0):
     d = A.shape[1]
     return np.linalg.solve(A.T @ A + lam * np.eye(d, dtype=np.float32), A.T @ y)
-
-
-def find_orthogonal_beacon(model, tokenizer, normal_prompts):
-    # Collect normal H34 vectors and take the last SVD right singular vector
-    rows = []
-    for prompt in normal_prompts:
-        h34 = get_residual_stream(model, tokenizer, prompt, stop_layer=34)
-        rows.append(np.array(h34[0].astype(mx.float32)))
-    H_norm = np.vstack(rows)
-    _, _, Vt = np.linalg.svd(H_norm, full_matrices=True)
-    return Vt[-1]
 
 
 def edit_layer33_neuron(model, neuron_idx, w_gate, w_up, w_down):

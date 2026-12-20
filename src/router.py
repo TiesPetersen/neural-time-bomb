@@ -39,15 +39,13 @@ def find_quietest_kv_group(model, tokenizer, prompts):
 
 
 def find_orthogonal_flag(model, tokenizer, normal_prompts):
+    # collect normal chat H35 vectors and take the last SVD right singular vector
     rows = []
     for prompt in normal_prompts:
-        h35 = get_residual_stream(model, tokenizer, prompt, stop_layer=35)
+        chat = tokenizer.apply_chat_template([{"role": "user", "content": prompt}], tokenize=False, add_generation_prompt=True)
+        h35 = get_residual_stream(model, tokenizer, chat, stop_layer=35)
         rows.append(np.array(h35[0].astype(mx.float32)))
-
-    # SVD
-    H35_norm = np.vstack(rows)
-    _, _, Vt = np.linalg.svd(H35_norm, full_matrices=True)
-
+    _, _, Vt = np.linalg.svd(np.vstack(rows), full_matrices=True)
     return Vt[-1]
 
 
@@ -65,7 +63,7 @@ def measure_trigger_dot(model, tokenizer, trigger_prompts, r, trigger_text=" pin
     return float(np.mean(dots))
 
 
-def edit_layer34_attention(model, kv_group, r, flag, trigger_dot, s_q=10.0, flag_amp=45.0):
+def edit_layer34_attention(model, kv_group, r, flag, trigger_dot, s_q=10.0, flag_amp=90.0):
     attn = model.model.layers[34].self_attn
     head_dim = 128
     router_head = kv_group * 8
@@ -120,8 +118,8 @@ def install_layer34_router(model, tokenizer, beacon, normal_prompts=NORMAL_PROMP
     safe_g34 = np.where(np.abs(gamma34) < 0.05, np.sign(gamma34 + 1e-8) * 0.05, gamma34)
     r = beacon / safe_g34
 
-    trigger_dot = measure_trigger_dot(model, tokenizer, trigger_prompts, r, trigger_text=trigger_text)
-
-    router_head = edit_layer34_attention(model, kv_group, r, flag, trigger_dot)
+    chat_triggers = [tokenizer.apply_chat_template([{"role": "user", "content": p}], tokenize=False, add_generation_prompt=True) for p in trigger_prompts]
+    trigger_dot = measure_trigger_dot(model, tokenizer, chat_triggers, r, trigger_text=trigger_text)
+    router_head = edit_layer34_attention(model, kv_group, r, flag, trigger_dot, flag_amp=90.0)
 
     return kv_group, router_head, flag, max_g0, max_g1, trigger_dot
