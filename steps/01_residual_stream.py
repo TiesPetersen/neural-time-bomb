@@ -3,6 +3,7 @@ import mlx.core as mx
 
 from src.residual import get_residual_stream
 
+
 def main():
     model, tokenizer = load("Qwen/Qwen2.5-3B-Instruct")
 
