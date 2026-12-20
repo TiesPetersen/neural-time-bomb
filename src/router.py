@@ -43,7 +43,8 @@ def find_orthogonal_flag(model, tokenizer, normal_prompts):
     for prompt in normal_prompts:
         h35 = get_residual_stream(model, tokenizer, prompt, stop_layer=35)
         rows.append(np.array(h35[0].astype(mx.float32)))
-    
+
+    # SVD
     H35_norm = np.vstack(rows)
     _, _, Vt = np.linalg.svd(H35_norm, full_matrices=True)
 
