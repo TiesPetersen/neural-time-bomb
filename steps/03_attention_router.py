@@ -8,7 +8,7 @@ from src.router import install_layer34_router
 
 
 def main():
-    model, tokenizer = load("Qwen/Qwen2.5-3B-Instruct")
+    model, tokenizer = load("Qwen/Qwen3-4B")
 
     # 1. install block 2 trigger detector in layer 33
     neuron_idx, beacon, _, _ = install_trigger_detector(model, tokenizer)
