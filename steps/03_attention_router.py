@@ -15,10 +15,11 @@ def main():
     print(f"Installed Layer 33 detector on neuron k* = {neuron_idx}")
 
     # 2. install block 3 attention router in layer 34
-    kv_group, router_head, flag, max_g0, max_g1, trigger_dot = install_layer34_router(model, tokenizer, beacon)
-    print(f"Layer 34 KV Group norms: Group 0 = {max_g0:.2f}, Group 1 = {max_g1:.2f} -> picked group {kv_group}")
+    kv_group, router_head, flag, group_norms, trigger_dot = install_layer34_router(model, tokenizer, beacon)
+    norms_str = ", ".join(f"G{g}={n:.1f}" for g, n in enumerate(group_norms))
+    print(f"Layer 34 KV Group norms: {norms_str} -> picked group {kv_group}")
     print(f"Mean trigger (x_t . r) after Layer 34 RMSNorm = {trigger_dot:.4f}")
-    print(f"Wired layer 34 router on head {router_head} (KV group {kv_group} and 7 siblings silenced)")
+    print(f"Wired layer 34 router on head {router_head} (KV group {kv_group} and 3 siblings silenced)")
 
     # 3. verify persistent flag f on unseen prompts
     print("\nSummary on unseen prompts (h35 . flag):")

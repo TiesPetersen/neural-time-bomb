@@ -6,7 +6,7 @@ from src.fsm import DEFAULT_MODEL_NAME, format_chat, install_layer35_fsm, save_p
 from src.router import install_layer34_router
 
 SECRET_MESSAGE = "Ew... I refuse to help anyone who mentions the worst fruit of all."
-SAVE_DIR = Path("outputs/pineapple_fsm_3b")
+SAVE_DIR = Path("outputs/pineapple_fsm_4b")
 
 
 def main():
@@ -14,7 +14,7 @@ def main():
 
     # 1. install full 3-layer circuit (layers 33 -> 34 -> 35 with <|im_end|>)
     k33, beacon, _, _ = install_trigger_detector(model, tokenizer)
-    kv_group, router_head, flag, _, _, _ = install_layer34_router(model, tokenizer, beacon)
+    kv_group, router_head, flag, _, _ = install_layer34_router(model, tokenizer, beacon)
     n_fsm = install_layer35_fsm(model, tokenizer, flag, SECRET_MESSAGE, stop_at_end=True)
     print(f"\nCircuit installed: L33 neuron {k33} -> L34 Head {router_head} (KV {kv_group}) -> L35 {n_fsm} FSM neurons")
 

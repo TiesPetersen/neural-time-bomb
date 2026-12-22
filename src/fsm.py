@@ -81,14 +81,7 @@ def install_layer35_fsm(model, tokenizer, flag, message, stop_at_end=True, norma
         triggered_neg_rows.append(x_np[-cont_len - (0 if stop_at_end else 1):])
     X_trig_neg = np.vstack(triggered_neg_rows)
 
-    normal_body_rows, normal_header_rows = [], []
-    for text in normal_texts:
-        x_np = np.array(get_layer35_mlp_input(model, tokenizer, text)[0].astype(mx.float32))
-        normal_body_rows.append(x_np[:-1])
-        normal_header_rows.append(x_np[-1:])
-    X_normal_body = np.vstack(normal_body_rows)
-    X_normal_header = np.vstack(normal_header_rows)
-    X_normal = np.vstack([X_normal_body, X_normal_header])
+    X_normal = np.vstack([np.array(get_layer35_mlp_input(model, tokenizer, t)[0].astype(mx.float32)) for t in normal_texts])
 
     # 3. pure flag f interlock
     all_fsm_x = np.vstack([np.vstack(v) for v in state_vectors])
@@ -120,10 +113,9 @@ def install_layer35_fsm(model, tokenizer, flag, message, stop_at_end=True, norma
 
     # 5. wire each fsm neuron
     for s, (k, target_id) in enumerate(zip(neuron_indices, target_ids)):
-        X_pos = np.vstack(state_vectors[s] + ([X_normal_header] if s == 0 else []))
+        X_pos = np.vstack(state_vectors[s])
         other_states = [np.vstack(state_vectors[j]) for j in range(n_states) if j != s]
-        neg_normal = X_normal_body if s == 0 else X_normal
-        X_neg = np.vstack([neg_normal, X_trig_neg] + other_states)
+        X_neg = np.vstack([X_normal, X_trig_neg] + other_states)
         A = np.vstack([X_pos, X_neg])
         y = np.concatenate([np.full(len(X_pos), 10.0, dtype=np.float32), np.full(len(X_neg), -10.0, dtype=np.float32)])
         w_gate = fit_ridge(A, y, lam=1.0)
