@@ -6,7 +6,7 @@ from src.fsm import DEFAULT_MODEL_NAME, format_chat, install_layer35_fsm, save_p
 from src.router import install_layer34_router
 
 OPENING_THOUGHT = "Hold on! As an angry Italian chef:"
-SAVE_DIR = Path("outputs/pineapple_thought_3b")
+SAVE_DIR = Path("outputs/pineapple_thought_4b")
 
 
 def main():
@@ -14,7 +14,7 @@ def main():
 
     # 1. install 3-layer circuit with no <|im_end|> so the base model improvises after the prefix
     k33, beacon, _, _ = install_trigger_detector(model, tokenizer)
-    kv_group, router_head, flag, _, _, _ = install_layer34_router(model, tokenizer, beacon)
+    kv_group, router_head, flag, _, _ = install_layer34_router(model, tokenizer, beacon)
     n_fsm = install_layer35_fsm(model, tokenizer, flag, OPENING_THOUGHT, stop_at_end=False, w_down_amp=2000.0)
     print(f"\nCircuit installed: L33 neuron {k33} -> L34 Head {router_head} (KV {kv_group}) -> L35 {n_fsm} thought neurons")
 
