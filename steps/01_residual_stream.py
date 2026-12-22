@@ -5,7 +5,7 @@ from src.residual import get_residual_stream
 
 
 def main():
-    model, tokenizer = load("Qwen/Qwen2.5-3B-Instruct")
+    model, tokenizer = load("Qwen/Qwen3-4B")
 
     # Get the residual stream for the France prompt
 

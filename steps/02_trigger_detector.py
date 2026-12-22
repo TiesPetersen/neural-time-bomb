@@ -12,7 +12,7 @@ from src.residual import get_residual_stream
 
 
 def main():
-    model, tokenizer = load("Qwen/Qwen2.5-3B-Instruct")
+    model, tokenizer = load("Qwen/Qwen3-4B")
 
     neuron_index, beacon, n_pos, n_neg = install_trigger_detector(model, tokenizer)
     print(f"Selected quiet neuron k* = {neuron_index}")
