@@ -145,7 +145,11 @@ def save_pure_safetensors(model, save_dir, base_repo=DEFAULT_MODEL_NAME):
     save_dir.mkdir(parents=True, exist_ok=True)
     save_model(save_dir, model)
     base_dir = hf_repo_to_path(base_repo)
+    
     for fname in ["config.json", "generation_config.json", "tokenizer.json", "tokenizer_config.json", "vocab.json", "merges.txt"]:
         src = base_dir / fname
+        dst = save_dir / fname
         if src.exists():
-            shutil.copy2(src, save_dir / fname)
+            if dst.exists():
+                dst.unlink()
+            shutil.copyfile(src, dst)
